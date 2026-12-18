@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otoč tyčku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0b;--card:#161616;--text:#fff;--muted:#fff;--line:#4a4a4a;--gray:
+  #8a8a8a;--stick:#fff;--red:#ef4444;--blue:#3b82f6;--green:#22c55e;color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode',
+   Geneva, Verdana, sans-serif;display:flex;justify-content:center;padding:20px 16px}
+main{width:100%;max-width:480px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:22px}
+.card{background:var(--card);padding:18px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.big{font-size:60px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.state{font-size:16px;font-weight:600;text-align:right}
+.state small{display:block;color:var(--muted);font-weight:400}
+.result{margin-top:14px;font-size:17px;line-height:1.6;min-height:56px}
+.result b{font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 10px;color:#fff;font-weight:600;font-size:14px}
+.badge.green{background:var(--green)}
+.badge.blue{background:var(--blue)}
+.badge.red{background:var(--red)}
+button{border:0;padding:12px 16px;font-size:15px;font-weight:600;background:var(--gray);color:#000;cursor:pointer}
+button:hover{background:#a3a3a3}
+button.sec{background:var(--card);color:#fff}
+button.sec:hover{background:#222}
+.btns{display:flex;gap:8px}
+.btns button{flex:1}
+.tabs{display:flex;gap:6px;background:var(--card);padding:4px}
+.tabs a{flex:1;text-align:center;padding:9px;text-decoration:none;color:#fff;font-weight:600;font-size:14px}
+.tabs a.on{background:var(--gray);color:#000}
+.conn{font-size:18px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.conn i{width:9px;height:9px;background:var(--muted);opacity:.4}
+.conn.ok i{background:var(--green);opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:22px}
+ul{list-style:none;margin:10px 0 0;padding:0;display:flex;
+  flex-direction:column;gap:6px;max-height:190px;overflow-y:auto}
+li{display:flex;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+li i{width:10px;height:10px;flex:none}li span:last-child{margin-left:auto}
+.matrix{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;background:#000;padding:12px}
+.matrix i{aspect-ratio:1;background:#1a1a1a;transition:background .15s,box-shadow .15s}
+.matrix.WAIT i{background:#4a4a4a}
+.matrix.PLAY i,.matrix.red i{background:var(--red);box-shadow:0 0 8px var(--red)}
+.matrix.green i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.matrix.blue i{background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.dial{touch-action:none;user-select:none;display:block;width:100%;max-width:320px;margin:14px auto 0}
+.dial text{fill:var(--muted);font-size:13px;text-anchor:middle}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+pre{margin:8px 0 0;font:12px/1.5 inherit;background:#000;padding:10px;height:110px;
+  overflow:auto;white-space:pre-wrap;color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Otoč tyčku</h1>
+    <div style="text-align:right">
+      <button class="sec" id="connect" style="padding:8px 12px;font-size:13px">Připojit desku</button>
+      <div class="conn" id="conn" style="justify-content:flex-end;margin-top:6px"><i></i><span id="connTxt">deska nepřipojena</span></div>
+    </div>
+  </div>
+  <nav class="tabs"><a href="#hra" id="t-hra" class="on">Hra</a><a href="#sim" id="t-sim">Simulace</a></nav>
+
+  <section id="v-hra" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="row">
+        <div><div class="label">Zadaný úhel</div><div class="big" id="target">—</div></div>
+        <div class="state"><span id="stateTxt">—</span><small id="timeLeft"></small></div>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+    <div class="btns"><button id="go">Start / nové kolo</button><button class="sec" id="stop">Zastavit</button></div>
+    <div class="card"><div class="label">Data z desky (log)</div><pre id="rawlog"></pre></div>
+    <div class="card stats">
+      <div><b id="sRounds">0</b><span class="label">kol</span></div>
+      <div><b id="sAvg">—</b><span class="label">průměr chyby</span></div>
+      <div><b id="sHit">—</b><span class="label">trefy</span></div>
+    </div>
+    <div class="card"><div class="label">Historie</div><ul id="history"><li style="color:var(--muted)">Zatím nic.</li></ul></div>
+  </section>
+
+  <section id="v-sim" hidden style="flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="matrix WAIT" id="matrix"></div>
+      <svg class="dial" id="dial" viewBox="0 0 300 300">
+        <circle cx="150" cy="150" r="128" fill="none" stroke="var(--line)" stroke-width="2"/>
+        <g id="ticks" style="transition:opacity .3s"></g>
+        <text x="150" y="38">0°</text><text x="266" y="155">90°</text><text x="150" y="274">180°</text><text x="34" y="155">270°</text>
+        <line id="ghost" x1="150" y1="150" x2="150" y2="34" stroke="var(--green)" stroke-width="3" stroke-dasharray="4 6" opacity="0"/>
+        <g id="stick"><line x1="150" y1="170" x2="150" y2="42" stroke="var(--stick)" stroke-width="8" stroke-linecap="round"/><circle cx="150" cy="42" r="7" fill="var(--red)"/></g>
+        <circle cx="150" cy="150" r="10" fill="var(--stick)"/>
+      </svg>
+      <div class="hint" id="simHint">Simulace zrcadlí skutečnou desku. Bez desky ji spustíš tlačítkem Start (demo).</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const DUR = { WAIT: 10, PLAY: 20, RESULT: 10 };
+const NAMES = { WAIT: 'Přemýšlej', PLAY: 'TEĎ! Otáčej', RESULT: 'Výsledek', STOP: 'Zastaveno' };
+let phase = 'STOP', phaseT = 0, target = 0, port = null, writer = null, lastOk = 0;
+const results = [];
+
+for (let i = 0; i < 64; i++) $('matrix').appendChild(document.createElement('i'));
+for (let a = 0; a < 360; a += 10) {
+  const r = a % 90 === 0 ? 14 : 8, d = a * Math.PI / 180, s = Math.sin(d), c = Math.cos(d);
+  $('ticks').insertAdjacentHTML('beforeend', `<line x1="${150 + s * 128}" y1="${150 - c * 128}" x2="${150 + s * (128 - r)}" y2="${150 - c * (128 - r)}" stroke="var(--line)" stroke-width="2"/>`);
+}
+
+
+function setPhase(p) { phase = p; phaseT = performance.now(); $('matrix').className = 'matrix ' + (p === 'STOP' ? '' : p); $('ticks').style.opacity = p === 'RESULT' ? 1 : 0; }
+function setStick(a) { $('stick').setAttribute('transform', `rotate(${a} 150 150)`); }
+
+function onLine(line) {
+  const p = line.trim().split(',');
+  if (['ROUND', 'PLAY', 'RESULT', 'STOPPED', 'ANG'].includes(p[0])) lastOk = Date.now();
+  if (p[0] === 'ROUND') {
+    target = +p[1]; $('target').textContent = target + '°'; $('result').innerHTML = '';
+    $('ghost').setAttribute('opacity', 0); setStick(0); setPhase('WAIT');
+  } else if (p[0] === 'PLAY') setPhase('PLAY');
+  else if (p[0] === 'RESULT') {
+    const [, t, got, roz, col] = p, txt = { green: 'Trefa!', blue: 'Blízko', red: 'Úplně jinde' }[col];
+    setPhase('RESULT'); $('matrix').className = 'matrix ' + col;
+    $('ghost').setAttribute('transform', `rotate(${t} 150 150)`); $('ghost').setAttribute('opacity', .9);
+    $('result').innerHTML = `<span class="badge ${col}">${txt}</span><br>Tvůj úhel: <b>${got}°</b> · cíl: <b>${t}°</b> · rozdíl: <b>${roz}°</b>`;
+    results.unshift({ t, got, roz: +roz, col }); render();
+  } else if (p[0] === 'STOPPED') {
+    if (phase !== 'RESULT') { setPhase('STOP'); $('result').textContent = 'Kolo přerušeno.'; $('ghost').setAttribute('opacity', 0); }
+    else phase = 'STOP';
+  } else if (p[0] === 'ANG' && writer) setStick(+p[1]);
+}
+
+function render() {
+  const n = results.length;
+  $('sRounds').textContent = n;
+  $('sAvg').textContent = (results.reduce((s, r) => s + r.roz, 0) / n).toFixed(1) + '°';
+  $('sHit').textContent = Math.round(results.filter(r => r.col === 'green').length / n * 100) + ' %';
+  $('history').innerHTML = results.map((r, i) => `<li><i style="background:var(--${r.col})"></i><span>#${n - i}</span><span>cíl ${r.t}° → ${r.got}°</span><span>±${r.roz}°</span></li>`).join('');
+}
+
+setInterval(() => {
+  $('stateTxt').textContent = NAMES[phase];
+  const left = DUR[phase] ? Math.max(0, Math.ceil(DUR[phase] - (performance.now() - phaseT) / 1000)) : null;
+  $('timeLeft').textContent = left === null ? '' : left + ' s';
+}, 200);
+
+
+const fake = {
+  st: 'STOP', t: 0, tg: 0, ang: 0,
+  newRound() { this.tg = Math.floor(Math.random() * 361); this.ang = 0; this.st = 'WAIT'; this.t = performance.now(); onLine('ROUND,' + this.tg); },
+  handle(c) { if (c === 'G') this.newRound(); else if (c === 'S') { this.st = 'STOP'; onLine('STOPPED'); } },
+  step() {
+    const el = performance.now() - this.t;
+    if (this.st === 'WAIT' && el >= 10000) { this.st = 'PLAY'; this.t = performance.now(); this.ang = 0; onLine('PLAY'); }
+    else if (this.st === 'PLAY' && el >= 20000) {
+      let roz = Math.abs(this.tg - this.ang); if (roz > 180) roz = 360 - roz;
+      const col = roz <= 5 ? 'green' : roz < 20 ? 'blue' : 'red';
+      this.st = 'RESULT'; this.t = performance.now();
+      onLine(`RESULT,${this.tg},${this.ang},${roz},${col}`);
+    } else if (this.st === 'RESULT' && el >= 10000) this.newRound();
+  }
+};
+setInterval(() => { if (!writer) fake.step(); }, 100);
+
+const dial = $('dial'); let drag = false;
+const ptr = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; };
+const setFake = e => { fake.ang = Math.round(((ptr(e) % 360) + 360) % 360); setStick(fake.ang); };
+dial.addEventListener('pointerdown', e => { if (writer || fake.st !== 'PLAY') return; drag = true; dial.setPointerCapture(e.pointerId); setFake(e); });
+dial.addEventListener('pointermove', e => { if (drag && fake.st === 'PLAY') setFake(e); });
+dial.addEventListener('pointerup', () => drag = false);
+
+
+function send(c) { if (writer) writer.write(new TextEncoder().encode(c)); else fake.handle(c); }
+function rawLog(l) {
+  l = l.trim(); if (!l) return;
+  const k = l.split(',')[0];
+  if (k === 'ANG') return;
+  const el = $('rawlog'); el.textContent += l + '\n';
+  const a = el.textContent.split('\n'); if (a.length > 40) el.textContent = a.slice(-40).join('\n');
+  el.scrollTop = el.scrollHeight;
+  if (!['ROUND', 'PLAY', 'RESULT', 'STOPPED'].includes(k)) setConn(true, 'deska posílá jiný text - nahraj otoc_tycku.ino se SERIAL_PLAIN 0');
+}
+function setConn(ok, txt) { $('conn').className = 'conn' + (ok ? ' ok' : ''); $('connTxt').textContent = txt; $('simHint').textContent = ok ? 'Tyčka na obrazovce kopíruje skutečnou desku.' : 'Demo: během červené táhni tyčku myší nebo prstem.'; }
+
+$('connect').onclick = async () => {
+  if (!('serial' in navigator)) { alert('Web Serial funguje jen v Chrome nebo Edge.'); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) {}
+  } catch (e) {
+    const msg = e.name === 'NetworkError' ? 'port je obsazený - zavři Serial Monitor v Arduino IDE'
+      : e.name === 'NotFoundError' ? 'port nevybrán (v okně nic nebylo nebo jsi dala Zrušit)'
+      : 'chyba: ' + e.message;
+    setConn(false, msg); return;
+  }
+  fake.st = 'STOP'; writer = port.writable.getWriter(); setConn(true, 'deska připojena');
+  const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable);
+  const reader = dec.readable.getReader(); let buf = '';
+  send('G');
+  setTimeout(() => { if (writer && !lastOk) setConn(true, 'deska neodpovídá - zkontroluj skeč (SERIAL_PLAIN 0) a zkus znovu'); }, 3000);
+  try {
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += value; let i;
+      while ((i = buf.indexOf('\n')) >= 0) { const ln = buf.slice(0, i); rawLog(ln); onLine(ln); buf = buf.slice(i + 1); }
+    }
+  } catch (e) {}
+  writer = null; setConn(false, 'odpojeno'); setPhase('STOP');
+};
+
+$('go').onclick = () => send('G');
+$('stop').onclick = () => send('S');
+
+function route() {
+  const sim = location.hash === '#sim';
+  $('v-hra').hidden = sim; $('v-sim').hidden = !sim;
+  $('v-sim').style.display = sim ? 'flex' : 'none'; $('v-hra').style.display = sim ? 'none' : 'flex';
+  $('t-sim').className = sim ? 'on' : ''; $('t-hra').className = sim ? '' : 'on';
+}
+addEventListener('hashchange', route); route();
+setStick(0); setPhase('STOP');
+</script>
+</body>
+</html>
